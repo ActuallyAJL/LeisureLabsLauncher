@@ -1,15 +1,39 @@
 {
-  "navigationFallback": {
-    "rewrite": "/index.html",
-    "exclude": ["/assets/*", "/*.{png,svg,ico,webmanifest,js,json}"]
-  },
-  "mimeTypes": {
-    ".webmanifest": "application/manifest+json"
+  "auth": {
+    "identityProviders": {
+      "azureActiveDirectory": {
+        "registration": {
+          "openIdIssuer": "https://login.microsoftonline.com/bd26df71-aa8a-4bbd-b3f2-d61106e6868c/v2.0",
+          "clientIdSettingName": "AZURE_CLIENT_ID",
+          "clientSecretSettingName": "AZURE_CLIENT_SECRET"
+        }
+      }
+    }
   },
   "routes": [
+    {
+      "route": "/.auth/login/github",
+      "statusCode": 404
+    },
+    {
+      "route": "/.auth/login/twitter",
+      "statusCode": 404
+    },
+    {
+      "route": "/data/*",
+      "allowedRoles": ["authenticated"],
+      "headers": { "cache-control": "no-store" }
+    },
     {
       "route": "/sw.js",
       "headers": { "cache-control": "no-cache" }
     }
-  ]
+  ],
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/data/*", "/*.{png,svg,ico,webmanifest,js,json}"]
+  },
+  "mimeTypes": {
+    ".webmanifest": "application/manifest+json"
+  }
 }

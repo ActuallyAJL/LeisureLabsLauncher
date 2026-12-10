@@ -6,6 +6,12 @@
       "runtimeExecutable": "C:/Users/zero3/.nvm/versions/node/v25.8.2/bin/node.exe",
       "runtimeArgs": ["node_modules/vite/bin/vite.js", "preview", "--port", "4173", "--strictPort"],
       "port": 4173
+    },
+    {
+      "name": "swa-emulator",
+      "runtimeExecutable": "C:/Users/zero3/.nvm/versions/node/v25.8.2/bin/node.exe",
+      "runtimeArgs": ["node_modules/@azure/static-web-apps-cli/dist/cli/bin.js", "start", "dist", "--port", "4280"],
+      "port": 4280
     }
   ]
 }

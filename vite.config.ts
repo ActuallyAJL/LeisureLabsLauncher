@@ -18,8 +18,8 @@ export default defineConfig({
         orientation: "any",
         start_url: "/",
         scope: "/",
-        background_color: "#0b1020",
-        theme_color: "#0b1020",
+        background_color: "#000000",
+        theme_color: "#000000",
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],

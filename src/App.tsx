@@ -1,44 +1,29 @@
 import { useEffect, useState } from "react";
-import { APPS, type AppEntry } from "./apps";
+import { loadApps, type AppEntry } from "./apps";
+import { getUser, type User } from "./auth";
+import HomeScreen from "./HomeScreen";
+import LockScreen from "./LockScreen";
 
-function AppIcon({ app, onOpen }: { app: AppEntry; onOpen: (app: AppEntry) => void }) {
-  return (
-    <button className="app" onClick={() => onOpen(app)} aria-label={app.name}>
-      <span className="app-icon" style={{ background: app.color }} aria-hidden>
-        {app.glyph}
-      </span>
-      <span className="app-label">{app.name}</span>
-    </button>
-  );
-}
+type State =
+  | { kind: "loading" }
+  | { kind: "locked" }
+  | { kind: "home"; user: User; apps: AppEntry[] };
 
 export default function App() {
-  const [toast, setToast] = useState<string | null>(null);
+  const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2000);
-    return () => clearTimeout(t);
-  }, [toast]);
+    (async () => {
+      const user = await getUser();
+      if (!user) return setState({ kind: "locked" });
+      const apps = await loadApps().catch(() => null);
+      // Signed in per /.auth/me but the protected data refused us → treat as locked.
+      setState(apps ? { kind: "home", user, apps } : { kind: "locked" });
+    })();
+  }, []);
 
-  const open = (app: AppEntry) => {
-    if (app.url) window.open(app.url, "_blank", "noopener");
-    else setToast(`${app.name} isn't connected yet`);
-  };
-
-  return (
-    <main className="home">
-      <section className="grid" aria-label="Apps">
-        {APPS.map((app) => (
-          <AppIcon key={app.id} app={app} onOpen={open} />
-        ))}
-      </section>
-
-      <nav className="dock" aria-label="Dock" />
-
-      <div className={`toast${toast ? " show" : ""}`} role="status">
-        {toast}
-      </div>
-    </main>
-  );
+  // Plain black while checking, so the lock doesn't flash for signed-in users.
+  if (state.kind === "loading") return <main className="lock" aria-busy />;
+  if (state.kind === "locked") return <LockScreen />;
+  return <HomeScreen user={state.user} apps={state.apps} />;
 }

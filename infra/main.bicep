@@ -12,9 +12,9 @@ param resourceGroupName string = 'rg-leisurelabs-home'
 @description('Static Web App name (part of its default URL).')
 param staticSiteName string = 'swa-leisurelabs-home'
 
-@description('Static Web App tier. Free for Phase 0; Standard ($9/mo) once tenant sign-in is added.')
+@description('Static Web App tier. Standard ($9/mo) is required for sign-in locked to our Entra tenant.')
 @allowed(['Free', 'Standard'])
-param staticSiteSku string = 'Free'
+param staticSiteSku string = 'Standard'
 
 @description('Existing Azure DNS zone for the custom domain, and the resource group it lives in.')
 param dnsZoneName string = 'leisurelabs.org'
@@ -63,6 +63,14 @@ module dns 'modules/dns.bicep' = {
   }
 }
 
+module auth 'modules/appRegistration.bicep' = {
+  name: 'home-app-registration'
+  scope: rg // Graph resources are tenant-wide; the scope only hosts the deployment.
+  params: {
+    hostnames: [dnsZoneName, home.outputs.defaultHostname]
+  }
+}
+
 resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
   name: 'budget-leisurelabs-monthly'
   properties: {
@@ -93,5 +101,8 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
 
 output resourceGroupName string = rg.name
 output staticSiteName string = home.outputs.name
+output authClientId string = auth.outputs.appId
+output authAppObjectId string = auth.outputs.objectId
+output tenantId string = tenant().tenantId
 output defaultUrl string = 'https://${home.outputs.defaultHostname}'
 output homeUrl string = 'https://${dnsZoneName}'

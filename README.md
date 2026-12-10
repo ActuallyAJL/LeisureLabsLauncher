@@ -14,7 +14,7 @@ npm run dev
 
 ## Deploy
 
-Live: https://zealous-hill-0d3f1f10f.8.azurestaticapps.net
+Live: https://leisurelabs.org
 
 Needs the Azure CLI, signed in to the `Leisure_Labs` subscription.
 

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "hello",
+    "name": "Hello",
+    "glyph": "👋",
+    "color": "linear-gradient(135deg, #f59e0b, #ef4444)"
+  },
+  {
+    "id": "sandbox",
+    "name": "Sandbox",
+    "glyph": "🧪",
+    "color": "linear-gradient(135deg, #22d3ee, #6366f1)"
+  }
+]

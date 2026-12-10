@@ -53,7 +53,26 @@ function Invoke-Infra([string]$Token) {
     --template-file infra/main.bicep `
     --parameters location=$Location resourceGroupName=$rg staticSiteName=$site `
                  dnsZoneName=$Domain budgetContactEmail=$email apexValidationToken=$Token `
-    --query properties.outputs.homeUrl.value -o tsv | Out-Null
+    --query properties.outputs -o json | ConvertFrom-Json
+}
+
+# Sign-in needs the app registration's client ID + a client secret in the SWA app
+# settings (names referenced by staticwebapp.config.json). The secret is created
+# once, piped straight into the settings, and never printed or written to disk.
+function Set-AuthSettings([string]$ClientId) {
+  $current = (az staticwebapp appsettings list --name $site --resource-group $rg -o json | ConvertFrom-Json).properties
+  $settings = @()
+  if ($current.AZURE_CLIENT_ID -ne $ClientId) { $settings += "AZURE_CLIENT_ID=$ClientId" }
+  if (-not $current.AZURE_CLIENT_SECRET -or $current.AZURE_CLIENT_ID -ne $ClientId) {
+    Write-Host '==> Creating sign-in client secret (stored only in SWA app settings)' -ForegroundColor Cyan
+    $secret = az ad app credential reset --id $ClientId --append --display-name 'swa-leisurelabs-home' `
+      --years 2 --query password -o tsv --only-show-errors
+    $settings += "AZURE_CLIENT_SECRET=$secret"
+  }
+  if ($settings) {
+    az staticwebapp appsettings set --name $site --resource-group $rg --setting-names @settings -o none
+    Write-Host '    Sign-in settings updated.'
+  }
 }
 
 if (-not $SkipInfra) {
@@ -61,7 +80,7 @@ if (-not $SkipInfra) {
   # only exists after the domain is added. So: read the token if the domain is
   # already registered, deploy, then register + redeploy with the token if needed.
   $cd = Get-CustomDomain
-  Invoke-Infra -Token ($cd.validationToken ?? '')
+  $out = Invoke-Infra -Token ($cd.validationToken ?? '')
 
   if (-not $cd) {
     Write-Host "==> Registering $Domain on the Static Web App" -ForegroundColor Cyan
@@ -72,7 +91,7 @@ if (-not $SkipInfra) {
       $cd = Get-CustomDomain
     }
     if (-not $cd.validationToken) { throw "No validation token issued for $Domain." }
-    Invoke-Infra -Token $cd.validationToken
+    $out = Invoke-Infra -Token $cd.validationToken
   }
 
   if ($cd.status -ne 'Ready') {
@@ -84,6 +103,8 @@ if (-not $SkipInfra) {
     }
     Write-Host "    $Domain status: $($cd.status) $($cd.errorMessage)"
   }
+
+  Set-AuthSettings -ClientId $out.authClientId.value
 }
 
 Write-Host '==> Building site' -ForegroundColor Cyan

@@ -36,7 +36,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 
 ---
 
-## Phase 0 — Something on my phone  ← *current*
+## Phase 0 — Something on my phone
 
 - [x] Remove the Expo scaffold
 - [x] Vite + React + TypeScript project
@@ -44,16 +44,26 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 - [x] Static home screen: wallpaper, responsive icon grid, dock, two placeholder icons, safe-area insets
 - [x] `infra/main.bicep`: resource group + Static Web App (Free) + $20 monthly budget alert
 - [x] `scripts/deploy.ps1`: Bicep → build → upload
-- [x] Deploy to the **Leisure_Labs** subscription — live at https://zealous-hill-0d3f1f10f.8.azurestaticapps.net
-- [ ] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deploy.ps1`)
+- [x] Deploy to the **Leisure_Labs** subscription — live at https://leisurelabs.org
+- [x] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deploy.ps1`)
 - [ ] Open the URL on the phone → Add to Home Screen → launches full-screen
 
-## Phase 1 — Tenant sign-in
+## Phase 1 — Tenant sign-in  ← *current*
 
-- [ ] Entra app registration (single tenant) + client secret
-- [ ] SWA → Standard; custom Entra provider; `staticwebapp.config.json` requires sign-in on every route
+Design: the page shell is public but shows only a **black screen with a grey lock**.
+Tapping the lock signs in via SWA built-in auth (custom Entra provider, single tenant).
+Everything behind it lives under `/data/*` (and later `/api/*`), which SWA only serves
+to signed-in users. GitHub/Twitter built-in logins are blocked so "authenticated" can
+only mean "signed in through our tenant".
+
+- [x] Entra app registration (single tenant) in Bicep (`modules/appRegistration.bicep`, Graph extension)
+- [x] Client secret created once by `deploy.ps1`, stored only in SWA app settings
+- [x] SWA → Standard; custom Entra provider in `staticwebapp.config.json`
+- [x] Lock screen (black, grey padlock) → sign in → home; app list moved to protected `/data/apps.json`
+- [x] Account button: signed-in name + sign-out
+- [x] Verified locally with the SWA emulator (lock → mock sign-in → home → sign-out → lock; `/data` 401 when signed out)
+- [ ] Deployed; real sign-in works at https://leisurelabs.org
 - [ ] Sign-in redirect works inside the installed PWA (iOS and Android)
-- [ ] Show the signed-in user; sign-out
 - [ ] Confirm an account outside the tenant is refused
 
 ## Phase 2 — Move apps and remember placement

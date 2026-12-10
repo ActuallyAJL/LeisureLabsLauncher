@@ -10,19 +10,14 @@ export type AppEntry = {
   url?: string;
 };
 
-// Placeholder registry for Phase 0. Phase 3 moves this to apps.json and
-// points the dummy entries at real Azure Web Apps.
-export const APPS: AppEntry[] = [
-  {
-    id: "hello",
-    name: "Hello",
-    glyph: "👋",
-    color: "linear-gradient(135deg, #f59e0b, #ef4444)",
-  },
-  {
-    id: "sandbox",
-    name: "Sandbox",
-    glyph: "🧪",
-    color: "linear-gradient(135deg, #22d3ee, #6366f1)",
-  },
-];
+/**
+ * The app list is served from /data/apps.json, which the Static Web App only
+ * returns to signed-in users (see public/staticwebapp.config.json).
+ * Returns null when the user isn't signed in.
+ */
+export async function loadApps(): Promise<AppEntry[] | null> {
+  const res = await fetch("/data/apps.json", { cache: "no-store" });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`apps.json: ${res.status}`);
+  return (await res.json()) as AppEntry[];
+}
