@@ -1,14 +1,23 @@
 [
   {
-    "id": "hello",
-    "name": "Hello",
-    "glyph": "👋",
-    "color": "linear-gradient(135deg, #f59e0b, #ef4444)"
+    "id": "nicktv",
+    "name": "nickTv",
+    "glyph": "📺",
+    "color": "linear-gradient(135deg, #f43f5e, #9333ea)",
+    "url": "https://nicktv.leisurelabs.org"
   },
   {
-    "id": "sandbox",
-    "name": "Sandbox",
-    "glyph": "🧪",
-    "color": "linear-gradient(135deg, #22d3ee, #6366f1)"
+    "id": "remotewatch",
+    "name": "Remote Watch",
+    "glyph": "🎬",
+    "color": "linear-gradient(135deg, #f59e0b, #dc2626)",
+    "url": "https://remotewatch.leisurelabs.org"
+  },
+  {
+    "id": "anansi",
+    "name": "Anansi",
+    "glyph": "🕷️",
+    "color": "linear-gradient(135deg, #10b981, #0f766e)",
+    "url": "https://anansi.leisurelabs.org"
   }
 ]

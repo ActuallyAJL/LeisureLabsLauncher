@@ -62,7 +62,8 @@ only mean "signed in through our tenant".
 - [x] Lock screen (black, grey padlock) → sign in → home; app list moved to protected `/data/apps.json`
 - [x] Account button: signed-in name + sign-out
 - [x] Verified locally with the SWA emulator (lock → mock sign-in → home → sign-out → lock; `/data` 401 when signed out)
-- [ ] Deployed; real sign-in works at https://leisurelabs.org
+- [x] Deployed to https://leisurelabs.org (Standard tier; lock screen live; `/data` 401 and GitHub login 404 when signed out; sign-in redirects to the Leisure_Labs tenant)
+- [ ] Real sign-in with a tenant account completes and shows the home screen
 - [ ] Sign-in redirect works inside the installed PWA (iOS and Android)
 - [ ] Confirm an account outside the tenant is refused
 
@@ -75,12 +76,13 @@ only mean "signed in through our tenant".
 - [ ] API `GET/PUT /api/layout` → Table Storage (storage account added to Bicep)
 - [ ] Reconcile saved layouts when apps are added to / removed from the registry
 
-## Phase 3 — Dummy apps and launching
+## Phase 3 — Real apps and launching
 
-- [ ] `apps.json` registry
-- [ ] Bicep: App Service plan (F1, Linux) + two dummy web apps on `*.leisurelabs.org` subdomains
+- [x] `apps.json` registry (protected, `public/data/apps.json`): **nickTv**, **Remote Watch**,
+      **Anansi** → `https://<app>.leisurelabs.org` (placeholder icons; tapping opens a new tab)
+- [ ] Deploy each app to its subdomain (only `nicktv` has a DNS record today)
 - [ ] App view: full-screen iframe + home button / swipe; new-window fallback
-- [ ] Dummy apps send `Content-Security-Policy: frame-ancestors` allowing the home page
+- [ ] Apps send `Content-Security-Policy: frame-ancestors https://leisurelabs.org` so they can be framed
 
 ## Phase 4 — Access levels and polish
 
