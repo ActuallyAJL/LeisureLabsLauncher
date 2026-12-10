@@ -1,120 +1,99 @@
-// Leisure Labs HomePage — all Azure infrastructure.
-// Deploy with scripts/deploy.ps1 (subscription scope: creates the resource group too).
-targetScope = 'subscription'
+// Leisure Labs HomePage — everything only the home page uses. Resource-group scope
+// (rg-homepage-prod, created by ../deployment/main.bicep). Deploy with
+// scripts/deployAzure.ps1, or as a module of the root deployment.
+extension microsoftGraphV1
 
-@description('Region for the resource group and Static Web App. Free/Standard SWA is limited to: westus2, centralus, eastus2, westeurope, eastasia.')
+@description('Region for the Static Web App and storage. Free/Standard SWA is limited to: westus2, centralus, eastus2, westeurope, eastasia.')
 @allowed(['westus2', 'centralus', 'eastus2', 'westeurope', 'eastasia'])
 param location string = 'eastus2'
 
-@description('Resource group holding everything for the home page.')
-param resourceGroupName string = 'rg-leisurelabs-home'
-
-@description('Static Web App name (part of its default URL).')
-param staticSiteName string = 'swa-leisurelabs-home'
-
-@description('Static Web App tier. Standard ($9/mo) is required for sign-in locked to our Entra tenant.')
+@description('Static Web App tier. Standard (~$9/mo) is required for sign-in locked to our Entra tenant.')
 @allowed(['Free', 'Standard'])
 param staticSiteSku string = 'Standard'
 
-@description('Existing Azure DNS zone for the custom domain, and the resource group it lives in.')
+@description('Shared Azure DNS zone for the custom domain, and the resource group it lives in.')
 param dnsZoneName string = 'leisurelabs.org'
-param dnsZoneResourceGroup string = 'rg-homePage'
+param dnsZoneResourceGroup string = 'rg-shared-prod'
 
-@description('SWA validation token for the apex domain (deploy.ps1 supplies it).')
+@description('SWA validation token for the apex domain (deployAzure.ps1 supplies it). Empty = leave the TXT record alone.')
 param apexValidationToken string = ''
 
-@description('Monthly subscription budget in USD. Alerts at 80% actual and 100% forecast.')
-param monthlyBudget int = 20
-
-@description('Email for budget alerts. Passed in by deploy.ps1 so it is not stored in the repo.')
-param budgetContactEmail string
-
-@description('First day of the month the budget starts. Must not change after first deploy.')
-param budgetStartDate string = '2026-12-01'
-
-var tags = {
-  project: 'leisurelabs-home'
-}
-
-resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
-  name: resourceGroupName
+resource site 'Microsoft.Web/staticSites@2024-04-01' = {
+  name: 'stapp-homepage-prod'
   location: location
-  tags: tags
-}
-
-module home 'modules/staticSite.bicep' = {
-  name: 'home-static-site'
-  scope: rg
-  params: {
-    name: staticSiteName
-    location: location
-    sku: staticSiteSku
-    tags: tags
+  sku: {
+    name: staticSiteSku
+    tier: staticSiteSku
+  }
+  properties: {
+    stagingEnvironmentPolicy: 'Disabled' // Deliberate: no pull-request preview environments.
   }
 }
 
+// Per-user home-screen layouts (Table Storage). One row per user:
+// PartitionKey = SWA user id, RowKey = 'layout'.
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: 'sthomepageprod002'
+  location: location
+  sku: {
+    name: 'Standard_LRS'
+  }
+  kind: 'StorageV2'
+}
+
+resource tableService 'Microsoft.Storage/storageAccounts/tableServices@2023-05-01' = {
+  parent: storage
+  name: 'default'
+}
+
+resource layouts 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {
+  parent: tableService
+  name: 'layouts'
+}
+
+// Apex records live in the shared zone (another resource group), hence a module.
 module dns 'modules/dns.bicep' = {
-  name: 'home-dns'
+  name: 'homepage-dns-prod'
   scope: resourceGroup(dnsZoneResourceGroup)
   params: {
     zoneName: dnsZoneName
-    staticSiteId: home.outputs.id
+    staticSiteId: site.id
     apexValidationToken: apexValidationToken
   }
 }
 
-module storage 'modules/storage.bicep' = {
-  name: 'home-storage'
-  scope: rg
-  params: {
-    // Globally unique, lowercase, max 24 chars.
-    name: take('stllhome${uniqueString(subscription().id, resourceGroupName)}', 24)
-    location: location
-    tags: tags
-  }
-}
-
-module auth 'modules/appRegistration.bicep' = {
-  name: 'home-app-registration'
-  scope: rg // Graph resources are tenant-wide; the scope only hosts the deployment.
-  params: {
-    hostnames: [dnsZoneName, home.outputs.defaultHostname]
-  }
-}
-
-resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
-  name: 'budget-leisurelabs-monthly'
-  properties: {
-    category: 'Cost'
-    amount: monthlyBudget
-    timeGrain: 'Monthly'
-    timePeriod: {
-      startDate: budgetStartDate
-    }
-    notifications: {
-      actual80: {
-        enabled: true
-        operator: 'GreaterThanOrEqualTo'
-        threshold: 80
-        thresholdType: 'Actual'
-        contactEmails: [budgetContactEmail]
-      }
-      forecast100: {
-        enabled: true
-        operator: 'GreaterThanOrEqualTo'
-        threshold: 100
-        thresholdType: 'Forecasted'
-        contactEmails: [budgetContactEmail]
-      }
+// Entra ID app registration the SWA signs users in with. Single tenant.
+// The client secret is not managed here; deployAzure.ps1 creates it once.
+resource authApp 'Microsoft.Graph/applications@v1.0' = {
+  uniqueName: 'homepage-auth-prod'
+  displayName: 'Leisure Labs Home'
+  signInAudience: 'AzureADMyOrg'
+  web: {
+    redirectUris: [
+      'https://${dnsZoneName}/.auth/login/aad/callback'
+      'https://${site.properties.defaultHostname}/.auth/login/aad/callback'
+    ]
+    // SWA's built-in auth uses the OpenID Connect hybrid flow.
+    implicitGrantSettings: {
+      enableIdTokenIssuance: true
     }
   }
+  requiredResourceAccess: [
+    {
+      resourceAppId: '00000003-0000-0000-c000-000000000000' // Microsoft Graph
+      resourceAccess: [
+        { id: 'e1fe6dd8-ba31-4d61-89e7-88639da4683d', type: 'Scope' } // User.Read
+      ]
+    }
+  ]
 }
 
-output resourceGroupName string = rg.name
-output staticSiteName string = home.outputs.name
-output authClientId string = auth.outputs.appId
-output authAppObjectId string = auth.outputs.objectId
-output tenantId string = tenant().tenantId
-output storageAccountName string = storage.outputs.name
-output defaultUrl string = 'https://${home.outputs.defaultHostname}'
-output homeUrl string = 'https://${dnsZoneName}'
+// Makes the app usable for sign-in in this tenant.
+resource authSp 'Microsoft.Graph/servicePrincipals@v1.0' = {
+  appId: authApp.appId
+}
+
+output staticSiteName string = site.name
+output defaultHostname string = site.properties.defaultHostname
+output authClientId string = authApp.appId
+output storageAccountName string = storage.name

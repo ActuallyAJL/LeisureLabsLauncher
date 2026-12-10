@@ -2,7 +2,7 @@ import { TableClient } from "@azure/data-tables";
 import { app } from "@azure/functions";
 import { handleLayout } from "../lib.js";
 
-// LAYOUT_STORAGE is set in the Static Web App's app settings by scripts/deploy.ps1.
+// LAYOUT_STORAGE is set in the Static Web App's app settings by scripts/deployAzure.ps1.
 let table;
 function getTable() {
   table ??= TableClient.fromConnectionString(process.env.LAYOUT_STORAGE, "layouts");

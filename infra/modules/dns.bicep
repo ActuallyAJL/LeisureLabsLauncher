@@ -1,4 +1,4 @@
-// DNS records in the existing leisurelabs.org Azure DNS zone (lives in rg-homePage,
+// DNS records in the shared leisurelabs.org Azure DNS zone (lives in rg-shared-prod,
 // shared with other Leisure Labs apps — this module only touches the records below).
 param zoneName string
 param staticSiteId string

@@ -16,14 +16,17 @@ npm run dev
 
 Live: https://leisurelabs.org
 
-Needs the Azure CLI, signed in to the `Leisure_Labs` subscription.
+Needs the Azure CLI, signed in to the `Leisure_Labs` subscription. The resource group
+`rg-homepage-prod` must already exist — the subscription-wide deployment in the
+`leisure_labs_deployment` repo creates it and also calls this app's Bicep.
 
 ```powershell
-./scripts/deploy.ps1            # Bicep infra + site
-./scripts/deploy.ps1 -SkipInfra # site only
+./scripts/deployAzure.ps1            # Bicep infra + domain + settings + site
+./scripts/deployAzure.ps1 -SkipInfra # site only
+./scripts/deployAzure.ps1 -SkipCode  # infra only
 ```
 
-Infrastructure lives in [`infra/main.bicep`](infra/main.bicep).
+Infrastructure lives in [`infra/main.bicep`](infra/main.bicep) (resource-group scope).
 
 ## Install on a phone
 

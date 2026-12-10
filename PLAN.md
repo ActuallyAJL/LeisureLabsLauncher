@@ -22,7 +22,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 | Running apps | Full-screen in-app view (iframe) with a "home" button; falls back to a new window | Feels like a phone. Apps must allow being framed by the home page. |
 | Dummy apps | Tiny web apps on a **Linux App Service Free (F1)** plan | $0. Real "Azure Web Apps" so the launch path is tested for real. |
 | Domain | **https://leisurelabs.org** (apex) on the existing Azure DNS zone in `rg-homePage`; apps on subdomains (`<app>.leisurelabs.org`) | Free managed HTTPS. Home + apps share one site, so app sign-in cookies work inside the home screen (Safari blocks cross-site iframe cookies). |
-| Infrastructure | **`infra/main.bicep`** (subscription scope) + `scripts/deploy.ps1` | One command deploys infra + site. Kept current as features land. |
+| Infrastructure | **`infra/main.bicep`** (resource-group scope) + `scripts/deployAzure.ps1` | One command deploys infra + site. Kept current as features land. |
 
 ### Cost target (< $20/month)
 
@@ -43,9 +43,9 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 - [x] PWA: manifest, icons, service worker, iOS standalone meta tags
 - [x] Static home screen: wallpaper, responsive icon grid, dock, two placeholder icons, safe-area insets
 - [x] `infra/main.bicep`: resource group + Static Web App (Free) + $20 monthly budget alert
-- [x] `scripts/deploy.ps1`: Bicep → build → upload
+- [x] `scripts/deployAzure.ps1`: Bicep → build → upload
 - [x] Deploy to the **Leisure_Labs** subscription — live at https://leisurelabs.org
-- [x] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deploy.ps1`)
+- [x] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deployAzure.ps1`)
 - [ ] Open the URL on the phone → Add to Home Screen → launches full-screen
 
 ## Phase 1 — Tenant sign-in
@@ -57,7 +57,7 @@ to signed-in users. GitHub/Twitter built-in logins are blocked so "authenticated
 only mean "signed in through our tenant".
 
 - [x] Entra app registration (single tenant) in Bicep (`modules/appRegistration.bicep`, Graph extension)
-- [x] Client secret created once by `deploy.ps1`, stored only in SWA app settings
+- [x] Client secret created once by `deployAzure.ps1`, stored only in SWA app settings
 - [x] SWA → Standard; custom Entra provider in `staticwebapp.config.json`
 - [x] Lock screen (black, grey padlock) → sign in → home; app list moved to protected `/data/apps.json`
 - [x] Account button: signed-in name + sign-out
