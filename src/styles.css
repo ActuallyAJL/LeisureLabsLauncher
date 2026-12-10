@@ -57,6 +57,7 @@ body {
 
 /* ---------- Home ---------- */
 .home {
+  touch-action: none; /* no browser panning/zooming: long-press + drag are ours */
   background:
     radial-gradient(120% 80% at 15% 0%, #4c1d95 0%, transparent 60%),
     radial-gradient(100% 70% at 100% 100%, #0e7490 0%, transparent 55%),
@@ -112,17 +113,30 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-signout {
+.account-item {
+  display: block;
   width: 100%;
   padding: 8px 10px;
   border: 0;
   border-radius: 8px;
   background: rgb(255 255 255 / 0.12);
-  color: #fca5a5;
+  color: white;
   font: inherit;
   font-size: 14px;
   cursor: pointer;
   text-align: left;
+}
+.account-item + .account-item { margin-top: 6px; }
+.account-signout { color: #fca5a5; }
+
+.done-button {
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  color: #111;
+  font: 600 14px/1.2 system-ui, sans-serif;
+  cursor: pointer;
 }
 
 /* ---------- Grid ---------- */
@@ -135,7 +149,39 @@ body {
   align-content: start;
 }
 
+/* One cell. Blank cells keep their size so placement holds its shape. */
+.slot {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  min-height: calc(var(--icon) * 1.09 + var(--label) * 1.4);
+}
+.dock .slot { min-height: var(--icon); }
+
+/* Edit mode: show blank cells as drop targets, highlight the one under the drag. */
+.editing .slot.blank::before {
+  content: "";
+  width: var(--icon);
+  height: var(--icon);
+  border-radius: var(--radius);
+  border: 1.5px dashed rgb(255 255 255 / 0.22);
+}
+.slot.over::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--icon) * -0.06);
+  left: 50%;
+  width: calc(var(--icon) * 1.12);
+  height: calc(var(--icon) * 1.12);
+  transform: translateX(-50%);
+  border-radius: calc(var(--radius) * 1.15);
+  background: rgb(255 255 255 / 0.18);
+  pointer-events: none;
+}
+
 .app {
+  touch-action: none; /* we handle press/drag ourselves */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -172,8 +218,33 @@ body {
   text-overflow: ellipsis;
 }
 
+/* ---------- Edit mode ---------- */
+.home.editing { cursor: default; }
+@keyframes jiggle {
+  from { transform: rotate(-2.2deg); }
+  to { transform: rotate(2.2deg); }
+}
+.editing .app-icon { animation: jiggle 0.22s ease-in-out infinite alternate; }
+.editing .app { cursor: grab; }
+.app.lifted { opacity: 0.25; }
+@media (prefers-reduced-motion: reduce) {
+  .editing .app-icon { animation: none; outline: 1.5px solid rgb(255 255 255 / 0.4); outline-offset: 2px; }
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.12);
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.45));
+}
+
 /* ---------- Dock ---------- */
 .dock {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  padding: 12px;
   min-height: calc(var(--icon) + 24px);
   margin-top: 12px;
   border-radius: calc(var(--radius) + 10px);
@@ -183,6 +254,7 @@ body {
   width: min(100%, calc(var(--icon) * 6.5));
   align-self: center;
 }
+.dock .app-label { display: none; } /* like a phone: no labels in the dock */
 
 /* ---------- Toast ---------- */
 .toast {

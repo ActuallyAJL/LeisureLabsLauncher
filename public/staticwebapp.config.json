@@ -10,6 +10,9 @@
       }
     }
   },
+  "platform": {
+    "apiRuntime": "node:22"
+  },
   "routes": [
     {
       "route": "/.auth/login/github",
@@ -21,6 +24,11 @@
     },
     {
       "route": "/data/*",
+      "allowedRoles": ["authenticated"],
+      "headers": { "cache-control": "no-store" }
+    },
+    {
+      "route": "/api/*",
       "allowedRoles": ["authenticated"],
       "headers": { "cache-control": "no-store" }
     },

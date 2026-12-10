@@ -48,7 +48,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 - [x] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deploy.ps1`)
 - [ ] Open the URL on the phone → Add to Home Screen → launches full-screen
 
-## Phase 1 — Tenant sign-in  ← *current*
+## Phase 1 — Tenant sign-in
 
 Design: the page shell is public but shows only a **black screen with a grey lock**.
 Tapping the lock signs in via SWA built-in auth (custom Entra provider, single tenant).
@@ -63,18 +63,27 @@ only mean "signed in through our tenant".
 - [x] Account button: signed-in name + sign-out
 - [x] Verified locally with the SWA emulator (lock → mock sign-in → home → sign-out → lock; `/data` 401 when signed out)
 - [x] Deployed to https://leisurelabs.org (Standard tier; lock screen live; `/data` 401 and GitHub login 404 when signed out; sign-in redirects to the Leisure_Labs tenant)
-- [ ] Real sign-in with a tenant account completes and shows the home screen
-- [ ] Sign-in redirect works inside the installed PWA (iOS and Android)
+- [x] Real sign-in with a tenant account completes and shows the home screen (owner confirmed)
+- [x] Works on the owner's phone in the browser and installed to the home screen; sign-out works
 - [ ] Confirm an account outside the tenant is refused
 
-## Phase 2 — Move apps and remember placement
+## Phase 2 — Move apps and remember placement  ← *current*
 
-- [ ] Layout model: pages × grid slots + dock
-- [ ] Long-press → edit ("jiggle") mode; drag to reposition; drag between pages; Done
-- [ ] Touch, mouse and keyboard support
-- [ ] Save to `localStorage`
-- [ ] API `GET/PUT /api/layout` → Table Storage (storage account added to Bicep)
-- [ ] Reconcile saved layouts when apps are added to / removed from the registry
+Layout model (`src/layout.ts`): the grid is **one list of slots in reading order**
+(left → right, then top → bottom), so slot N means the same on a 4-column phone and an
+8-column desktop; blanks are kept. The dock is 4 fixed slots.
+Rules: a removed app **leaves a blank**; a new app takes the **first blank in reading
+order** (else goes at the end); dropping on a blank moves, dropping on an app swaps.
+
+- [x] Layout model + reconcile rules, unit-tested (`tests/layout.test.ts`)
+- [x] Long-press (or account menu → *Edit home screen*) → jiggle mode; drag to move/swap; dock; Done / Esc / tap wallpaper
+- [x] Touch, mouse and keyboard (arrow keys move the focused app in edit mode)
+- [x] Save to `localStorage` per user (instant + offline)
+- [x] API `GET/PUT /api/layout` (SWA managed Function, `api/`) → Table Storage `layouts` (storage account in Bicep); unit-tested
+- [x] Server copy wins on load; edits save locally at once and to the server ~0.6 s later
+- [x] Verified locally in the emulator (drag to dock, drag to blank, keyboard swap, reload keeps layout, 4 vs 8 columns)
+- [ ] Deployed; layout follows the owner between phone and computer
+- [ ] Pages (swipe between screens) — deferred until there are enough apps to need them
 
 ## Phase 3 — Real apps and launching
 

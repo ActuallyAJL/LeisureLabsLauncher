@@ -56,12 +56,19 @@ function Invoke-Infra([string]$Token) {
     --query properties.outputs -o json | ConvertFrom-Json
 }
 
-# Sign-in needs the app registration's client ID + a client secret in the SWA app
-# settings (names referenced by staticwebapp.config.json). The secret is created
-# once, piped straight into the settings, and never printed or written to disk.
-function Set-AuthSettings([string]$ClientId) {
+# SWA app settings the site needs. Secrets are piped straight into the settings and
+# never printed or written to disk.
+#  - AZURE_CLIENT_ID / AZURE_CLIENT_SECRET: sign-in (names referenced by
+#    staticwebapp.config.json). The secret is created once.
+#  - LAYOUT_STORAGE: Table Storage connection for the /api/layout function.
+function Set-SiteSettings([string]$ClientId, [string]$StorageAccount) {
   $current = (az staticwebapp appsettings list --name $site --resource-group $rg -o json | ConvertFrom-Json).properties
   $settings = @()
+
+  $storage = az storage account show-connection-string --name $StorageAccount --resource-group $rg `
+    --query connectionString -o tsv
+  if ($current.LAYOUT_STORAGE -ne $storage) { $settings += "LAYOUT_STORAGE=$storage" }
+
   if ($current.AZURE_CLIENT_ID -ne $ClientId) { $settings += "AZURE_CLIENT_ID=$ClientId" }
   if (-not $current.AZURE_CLIENT_SECRET -or $current.AZURE_CLIENT_ID -ne $ClientId) {
     Write-Host '==> Creating sign-in client secret (stored only in SWA app settings)' -ForegroundColor Cyan
@@ -71,7 +78,7 @@ function Set-AuthSettings([string]$ClientId) {
   }
   if ($settings) {
     az staticwebapp appsettings set --name $site --resource-group $rg --setting-names @settings -o none
-    Write-Host '    Sign-in settings updated.'
+    Write-Host "    Updated: $(($settings | ForEach-Object { $_.Split('=')[0] }) -join ', ')"
   }
 }
 
@@ -104,18 +111,20 @@ if (-not $SkipInfra) {
     Write-Host "    $Domain status: $($cd.status) $($cd.errorMessage)"
   }
 
-  Set-AuthSettings -ClientId $out.authClientId.value
+  Set-SiteSettings -ClientId $out.authClientId.value -StorageAccount $out.storageAccountName.value
 }
 
-Write-Host '==> Building site' -ForegroundColor Cyan
+Write-Host '==> Building site + API' -ForegroundColor Cyan
 npm ci
+npm ci --prefix api --omit=dev
+npm test
 npm run build
 
-Write-Host '==> Uploading site' -ForegroundColor Cyan
+Write-Host '==> Uploading site + API' -ForegroundColor Cyan
 # Token goes through an env var so it never appears on a command line.
 $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --name $site --resource-group $rg --query properties.apiKey -o tsv
 try {
-  npx swa deploy ./dist --env production
+  npx swa deploy ./dist --api-location ./api --api-language node --api-version 22 --env production
 } finally {
   Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
 }

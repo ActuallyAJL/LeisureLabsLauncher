@@ -63,6 +63,17 @@ module dns 'modules/dns.bicep' = {
   }
 }
 
+module storage 'modules/storage.bicep' = {
+  name: 'home-storage'
+  scope: rg
+  params: {
+    // Globally unique, lowercase, max 24 chars.
+    name: take('stllhome${uniqueString(subscription().id, resourceGroupName)}', 24)
+    location: location
+    tags: tags
+  }
+}
+
 module auth 'modules/appRegistration.bicep' = {
   name: 'home-app-registration'
   scope: rg // Graph resources are tenant-wide; the scope only hosts the deployment.
@@ -104,5 +115,6 @@ output staticSiteName string = home.outputs.name
 output authClientId string = auth.outputs.appId
 output authAppObjectId string = auth.outputs.objectId
 output tenantId string = tenant().tenantId
+output storageAccountName string = storage.outputs.name
 output defaultUrl string = 'https://${home.outputs.defaultHostname}'
 output homeUrl string = 'https://${dnsZoneName}'
