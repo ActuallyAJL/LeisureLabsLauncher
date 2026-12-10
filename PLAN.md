@@ -21,6 +21,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 | Apps registry | `apps.json` in this repo (name, icon, URL, allowed roles) | Adding an app = one entry + redeploy. |
 | Running apps | Full-screen in-app view (iframe) with a "home" button; falls back to a new window | Feels like a phone. Apps must allow being framed by the home page. |
 | Dummy apps | Tiny web apps on a **Linux App Service Free (F1)** plan | $0. Real "Azure Web Apps" so the launch path is tested for real. |
+| Domain | **https://leisurelabs.org** (apex) on the existing Azure DNS zone in `rg-homePage`; apps on subdomains (`<app>.leisurelabs.org`) | Free managed HTTPS. Home + apps share one site, so app sign-in cookies work inside the home screen (Safari blocks cross-site iframe cookies). |
 | Infrastructure | **`infra/main.bicep`** (subscription scope) + `scripts/deploy.ps1` | One command deploys infra + site. Kept current as features land. |
 
 ### Cost target (< $20/month)
@@ -44,6 +45,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 - [x] `infra/main.bicep`: resource group + Static Web App (Free) + $20 monthly budget alert
 - [x] `scripts/deploy.ps1`: Bicep → build → upload
 - [x] Deploy to the **Leisure_Labs** subscription — live at https://zealous-hill-0d3f1f10f.8.azurestaticapps.net
+- [ ] `leisurelabs.org` → Static Web App (alias A + `_dnsauth` TXT in Bicep; domain registration in `deploy.ps1`)
 - [ ] Open the URL on the phone → Add to Home Screen → launches full-screen
 
 ## Phase 1 — Tenant sign-in
@@ -66,7 +68,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 ## Phase 3 — Dummy apps and launching
 
 - [ ] `apps.json` registry
-- [ ] Bicep: App Service plan (F1, Linux) + two dummy web apps
+- [ ] Bicep: App Service plan (F1, Linux) + two dummy web apps on `*.leisurelabs.org` subdomains
 - [ ] App view: full-screen iframe + home button / swipe; new-window fallback
 - [ ] Dummy apps send `Content-Security-Policy: frame-ancestors` allowing the home page
 
@@ -81,7 +83,9 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 
 ## Open questions (decide when we get there)
 
-- **Custom domain?** Safari blocks third-party cookies in iframes. If the real apps need
-  their own sign-in *inside* the home screen, the home page and apps should share one
-  domain (e.g. `home.example.com` + `app1.example.com`). Domain ≈ $12/yr.
+- **Domain auto-renew is OFF** for `leisurelabs.org` (expires 2027-06-10). Turn it on
+  in the portal (App Service Domain → Renewal) or set a reminder.
+- **F1 subdomains:** App Service Free (F1) can't bind custom domains. Dummy apps on
+  `*.leisurelabs.org` need either Basic B1 (~$13/mo, too close to budget) or hosting
+  as Static Web Apps (Free allows custom domains). Decide in Phase 3.
 - **Who besides you** will be in the tenant, and should they see every app?

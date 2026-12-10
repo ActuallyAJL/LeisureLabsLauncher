@@ -1,15 +1,17 @@
 <#
 .SYNOPSIS
-  Deploys the Leisure Labs home page: Azure infrastructure (Bicep), then the built site.
+  Deploys the Leisure Labs home page: Azure infrastructure (Bicep), the
+  leisurelabs.org custom domain, then the built site.
 
 .EXAMPLE
-  ./scripts/deploy.ps1            # infra + site
+  ./scripts/deploy.ps1            # infra + domain + site
   ./scripts/deploy.ps1 -SkipInfra # site only (faster)
 #>
 param(
   [switch]$SkipInfra,
   [string]$Subscription = 'Leisure_Labs',
-  [string]$Location = 'eastus2'
+  [string]$Location = 'eastus2',
+  [string]$Domain = 'leisurelabs.org'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,23 +30,60 @@ az account set --subscription $Subscription
 # Fail fast with a clear message if the CLI sign-in has expired.
 az account get-access-token --query expiresOn -o tsv *> $null
 if ($LASTEXITCODE -ne 0) {
-  throw "Azure CLI sign-in is missing or expired. Run 'az login', then re-run this script."
+  throw "Azure CLI sign-in is missing or expired. Run 'az login --tenant <tenant-id>', then re-run."
 }
 
 $rg = 'rg-leisurelabs-home'
 $site = 'swa-leisurelabs-home'
 
-if (-not $SkipInfra) {
+# Returns the custom-domain entry on the Static Web App, or $null if absent.
+function Get-CustomDomain {
+  $PSNativeCommandUseErrorActionPreference = $false
+  $json = az staticwebapp hostname show --name $site --resource-group $rg --hostname $Domain -o json 2>$null
+  if ($LASTEXITCODE -ne 0 -or -not $json) { return $null }
+  return $json | ConvertFrom-Json
+}
+
+function Invoke-Infra([string]$Token) {
   Write-Host '==> Deploying infrastructure (infra/main.bicep)' -ForegroundColor Cyan
   $email = az account show --query user.name -o tsv
-  $outputs = az deployment sub create `
+  az deployment sub create `
     --name "leisurelabs-home-$(Get-Date -Format yyyyMMdd-HHmmss)" `
     --location $Location `
     --template-file infra/main.bicep `
-    --parameters location=$Location resourceGroupName=$rg staticSiteName=$site budgetContactEmail=$email `
-    --query properties.outputs -o json | ConvertFrom-Json
-  $rg = $outputs.resourceGroupName.value
-  $site = $outputs.staticSiteName.value
+    --parameters location=$Location resourceGroupName=$rg staticSiteName=$site `
+                 dnsZoneName=$Domain budgetContactEmail=$email apexValidationToken=$Token `
+    --query properties.outputs.homeUrl.value -o tsv | Out-Null
+}
+
+if (-not $SkipInfra) {
+  # Bicep can't register an apex domain on SWA by itself: the TXT validation token
+  # only exists after the domain is added. So: read the token if the domain is
+  # already registered, deploy, then register + redeploy with the token if needed.
+  $cd = Get-CustomDomain
+  Invoke-Infra -Token ($cd.validationToken ?? '')
+
+  if (-not $cd) {
+    Write-Host "==> Registering $Domain on the Static Web App" -ForegroundColor Cyan
+    az staticwebapp hostname set --name $site --resource-group $rg --hostname $Domain `
+      --validation-method dns-txt-token --no-wait | Out-Null
+    for ($i = 0; $i -lt 24 -and -not $cd.validationToken; $i++) {
+      Start-Sleep 5
+      $cd = Get-CustomDomain
+    }
+    if (-not $cd.validationToken) { throw "No validation token issued for $Domain." }
+    Invoke-Infra -Token $cd.validationToken
+  }
+
+  if ($cd.status -ne 'Ready') {
+    Write-Host "==> Waiting for $Domain validation + HTTPS certificate (can take 5-15 min)" -ForegroundColor Cyan
+    for ($i = 0; $i -lt 60; $i++) {
+      $cd = Get-CustomDomain
+      if ($cd.status -in 'Ready', 'Failed') { break }
+      Start-Sleep 15
+    }
+    Write-Host "    $Domain status: $($cd.status) $($cd.errorMessage)"
+  }
 }
 
 Write-Host '==> Building site' -ForegroundColor Cyan
@@ -60,5 +99,5 @@ try {
   Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
 }
 
-$hostName = az staticwebapp show --name $site --resource-group $rg --query defaultHostname -o tsv
-Write-Host "==> Live at https://$hostName" -ForegroundColor Green
+$default = az staticwebapp show --name $site --resource-group $rg --query defaultHostname -o tsv
+Write-Host "==> Live at https://$Domain (also https://$default)" -ForegroundColor Green

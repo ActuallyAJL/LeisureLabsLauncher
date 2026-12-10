@@ -16,6 +16,13 @@ param staticSiteName string = 'swa-leisurelabs-home'
 @allowed(['Free', 'Standard'])
 param staticSiteSku string = 'Free'
 
+@description('Existing Azure DNS zone for the custom domain, and the resource group it lives in.')
+param dnsZoneName string = 'leisurelabs.org'
+param dnsZoneResourceGroup string = 'rg-homePage'
+
+@description('SWA validation token for the apex domain (deploy.ps1 supplies it).')
+param apexValidationToken string = ''
+
 @description('Monthly subscription budget in USD. Alerts at 80% actual and 100% forecast.')
 param monthlyBudget int = 20
 
@@ -43,6 +50,16 @@ module home 'modules/staticSite.bicep' = {
     location: location
     sku: staticSiteSku
     tags: tags
+  }
+}
+
+module dns 'modules/dns.bicep' = {
+  name: 'home-dns'
+  scope: resourceGroup(dnsZoneResourceGroup)
+  params: {
+    zoneName: dnsZoneName
+    staticSiteId: home.outputs.id
+    apexValidationToken: apexValidationToken
   }
 }
 
@@ -76,4 +93,5 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
 
 output resourceGroupName string = rg.name
 output staticSiteName string = home.outputs.name
-output homeUrl string = 'https://${home.outputs.defaultHostname}'
+output defaultUrl string = 'https://${home.outputs.defaultHostname}'
+output homeUrl string = 'https://${dnsZoneName}'
