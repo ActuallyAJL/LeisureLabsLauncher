@@ -22,7 +22,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 | Running apps | Full-screen in-app view (iframe) with a "home" button; falls back to a new window | Feels like a phone. Apps must allow being framed by the home page. |
 | Dummy apps | Tiny web apps on a **Linux App Service Free (F1)** plan | $0. Real "Azure Web Apps" so the launch path is tested for real. |
 | Domain | **https://leisurelabs.org** (apex) on the existing Azure DNS zone in `rg-homePage`; apps on subdomains (`<app>.leisurelabs.org`) | Free managed HTTPS. Home + apps share one site, so app sign-in cookies work inside the home screen (Safari blocks cross-site iframe cookies). |
-| Infrastructure | **`infra/main.bicep`** (resource-group scope) + `scripts/deployAzure.ps1` | One command deploys infra + site. Kept current as features land. |
+| Infrastructure | **`infra/main.bicep`** (resource-group scope) + `scripts/deployAzure.ps1`; code via `.github/workflows/deploy.yml` (OIDC) | One command deploys infra; every push to `main` deploys the site. Kept current as features land. |
 
 ### Cost target (< $20/month)
 
@@ -98,7 +98,7 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
 - [ ] Entra app roles (e.g. `Home.User`, `Home.Admin`); per-app `allowedRoles`
 - [ ] SWA roles function maps token roles → SWA roles; hide apps the user can't open
 - [ ] "New version available" prompt; offline screen
-- [ ] GitHub Actions deploy on push to `main`
+- [x] GitHub Actions deploy on push to `main` (OIDC, no stored credentials)
 
 ---
 

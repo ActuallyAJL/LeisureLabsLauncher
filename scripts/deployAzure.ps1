@@ -1,22 +1,25 @@
 <#
 .SYNOPSIS
   Deploys the Leisure Labs home page: its Azure infrastructure (infra/main.bicep), the
-  leisurelabs.org apex domain, app settings, then the built site + API.
+  leisurelabs.org apex domain, app settings, and the GitHub values CI signs in with.
+  Code deploys through GitHub Actions (.github/workflows/deploy.yml) on push to main;
+  -Code deploys from this machine instead, for emergencies only (it ships whatever is on disk).
   The resource group rg-homepage-prod must already exist (the root deployment in
   ../deployment creates it); this script refuses to run otherwise.
 
 .EXAMPLE
-  ./scripts/deployAzure.ps1             # infra + domain + settings + site
-  ./scripts/deployAzure.ps1 -SkipInfra  # site only (faster)
-  ./scripts/deployAzure.ps1 -SkipCode   # infra only
-  ./scripts/deployAzure.ps1 -SkipBicep  # root already deployed the Bicep; do the rest
+  ./scripts/deployAzure.ps1                   # infra + domain + settings + GitHub values
+  ./scripts/deployAzure.ps1 -SkipBicep        # root already deployed the Bicep; do the rest
+  ./scripts/deployAzure.ps1 -SkipInfra -Code  # emergency: build + upload from this machine
 #>
 param(
   [switch]$SkipBicep,
   [switch]$SkipInfra,
-  [switch]$SkipCode,
+  [switch]$Code,
   [string]$Subscription = 'Leisure_Labs',
-  [string]$Domain = 'leisurelabs.org'
+  [string]$Domain = 'leisurelabs.org',
+  [string]$Repo = 'ActuallyAJL/Leisure_Labs_HomePage',
+  [string]$GitHubUser = 'ActuallyAJL'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,7 +31,8 @@ $deployment = 'homepage-infra-prod'   # Same name the root deployment uses for t
 
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
-  foreach ($tool in 'az', 'npm', 'npx') {
+  $tools = @('az') + ($SkipInfra ? @() : @('gh')) + ($Code ? @('npm', 'npx') : @())
+  foreach ($tool in $tools) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
       throw "'$tool' is not on PATH. Install it (or add Node's folder to PATH) and re-run."
     }
@@ -85,6 +89,22 @@ try {
     }
   }
 
+  # CI signs in with OIDC as id-homepage-github-prod, so GitHub holds only IDs (as secrets,
+  # purely to mask them in public logs). Values are piped to gh so they never hit a command line.
+  function Set-GitHubSettings {
+    Write-Host "==> Setting GitHub Actions sign-in values on $Repo" -ForegroundColor Cyan
+    $clientId = az deployment group show --resource-group $rg --name $deployment `
+      --query properties.outputs.ciClientId.value -o tsv
+    $env:GH_TOKEN = gh auth token --user $GitHubUser
+    try {
+      $clientId | gh secret set AZURE_CLIENT_ID --repo $Repo
+      az account show --query tenantId -o tsv | gh secret set AZURE_TENANT_ID --repo $Repo
+      az account show --query id -o tsv | gh secret set AZURE_SUBSCRIPTION_ID --repo $Repo
+    } finally {
+      Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+    }
+  }
+
   if (-not $SkipInfra) {
     # Bicep can't register an apex domain on SWA by itself: the TXT validation token only
     # exists after the domain is added. So: deploy with the token if the domain is already
@@ -117,9 +137,10 @@ try {
     }
 
     Set-SiteSettings
+    Set-GitHubSettings
   }
 
-  if (-not $SkipCode) {
+  if ($Code) {
     Write-Host '==> Building site + API' -ForegroundColor Cyan
     npm ci
     npm ci --prefix api --omit=dev

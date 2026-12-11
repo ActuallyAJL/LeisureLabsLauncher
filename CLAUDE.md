@@ -7,6 +7,9 @@ Azure deployment follows the umbrella strategy in [`..\CLAUDE.md`](../CLAUDE.md)
   `sthomepageprod002` (`layouts` table), the apex A/TXT records in the shared zone, and the
   Entra app registration `homepage-auth-prod` (Graph extension).
 - `scripts\deployAzure.ps1`: Bicep → apex domain registration (two-pass TXT token) → app
-  settings (`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` created once, `LAYOUT_STORAGE`) → build,
-  test, `swa deploy` with the managed `api\`. `-SkipBicep` (root already deployed),
-  `-SkipInfra` (code only), `-SkipCode`.
+  settings (`AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET` created once, `LAYOUT_STORAGE`) → GitHub
+  secrets `AZURE_CLIENT_ID/TENANT_ID/SUBSCRIPTION_ID` (CI identity IDs). `-SkipBicep` (root
+  already deployed), `-SkipInfra`, `-Code` (emergency local build + `swa deploy`).
+- **Code:** CI, `.github\workflows\deploy.yml` on push to `main`: test → build → `swa deploy`
+  with a token fetched per run. OIDC identity `id-homepage-github-prod` (Contributor on the
+  SWA only).

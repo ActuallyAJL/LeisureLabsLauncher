@@ -18,6 +18,9 @@ param dnsZoneResourceGroup string = 'rg-shared-prod'
 @description('SWA validation token for the apex domain (deployAzure.ps1 supplies it). Empty = leave the TXT record alone.')
 param apexValidationToken string = ''
 
+@description('GitHub repo whose main branch may deploy code (OIDC, see ciIdentity).')
+param githubRepo string = 'ActuallyAJL/Leisure_Labs_HomePage'
+
 resource site 'Microsoft.Web/staticSites@2024-04-01' = {
   name: 'stapp-homepage-prod'
   location: location
@@ -93,7 +96,37 @@ resource authSp 'Microsoft.Graph/servicePrincipals@v1.0' = {
   appId: authApp.appId
 }
 
+// CI identity: GitHub Actions on main signs in as this with OIDC (no stored credentials)
+// and may deploy to the Static Web App only.
+resource ciIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
+  name: 'id-homepage-github-prod'
+  location: location
+}
+
+resource ciFederation 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials@2023-01-31' = {
+  parent: ciIdentity
+  name: 'github-main'
+  properties: {
+    issuer: 'https://token.actions.githubusercontent.com'
+    subject: 'repo:${githubRepo}:ref:refs/heads/main'
+    audiences: ['api://AzureADTokenExchange']
+  }
+}
+
+var contributorRoleId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')
+
+resource ciCanDeploySite 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(site.id, ciIdentity.id, contributorRoleId)
+  scope: site
+  properties: {
+    roleDefinitionId: contributorRoleId
+    principalId: ciIdentity.properties.principalId
+    principalType: 'ServicePrincipal' // Avoids a failure while a new identity replicates.
+  }
+}
+
 output staticSiteName string = site.name
 output defaultHostname string = site.properties.defaultHostname
 output authClientId string = authApp.appId
 output storageAccountName string = storage.name
+output ciClientId string = ciIdentity.properties.clientId
