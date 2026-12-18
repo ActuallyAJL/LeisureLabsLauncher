@@ -19,7 +19,7 @@ The old Expo prototype is preserved in git history (commit `ac9885d`).
 | Access levels | **Entra app roles** → SWA roles | Everyone in the tenant gets basic access; roles control which apps a user sees. |
 | Layout storage | `localStorage` (instant/offline) + **Azure Table Storage** via the SWA API | Pennies per month; follows the user across devices. |
 | Apps registry | `apps.json` in this repo (name, icon, URL, allowed roles) | Adding an app = one entry + redeploy. |
-| Running apps | Full-screen in-app view (iframe) with a "home" button; falls back to a new window | Feels like a phone. Apps must allow being framed by the home page. |
+| Running apps | Installed: full-screen in-app view (iframe) with a home bar. Browser: same tab | Feels like a phone. Apps must allow being framed by the home page. |
 | Dummy apps | Tiny web apps on a **Linux App Service Free (F1)** plan | $0. Real "Azure Web Apps" so the launch path is tested for real. |
 | Domain | **https://leisurelabs.org** (apex) on the existing Azure DNS zone in `rg-homePage`; apps on subdomains (`<app>.leisurelabs.org`) | Free managed HTTPS. Home + apps share one site, so app sign-in cookies work inside the home screen (Safari blocks cross-site iframe cookies). |
 | Infrastructure | **`infra/main.bicep`** (resource-group scope) + `scripts/deployAzure.ps1`; code via `.github/workflows/deploy.yml` (OIDC) | One command deploys infra; every push to `main` deploys the site. Kept current as features land. |
@@ -89,11 +89,16 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
 
 - [x] `apps.json` registry (protected, `public/data/apps.json`): **NickTV**, **Anansi**,
       **Notes**, **Suggestions**, **Web of Trust**, **Messenger** → `https://<app>.leisurelabs.org`
-      (placeholder icons; tapping opens a new tab)
+      (placeholder icons)
 - [x] Repo, "Coming soon" page and Bicep for each app (Static Web Apps, Free plan); listed in the
       `leisureLabsDeployment` README
-- [ ] Deploy each app to its subdomain (only `nicktv` has a DNS record today)
-- [ ] App view: full-screen iframe + home button / swipe; new-window fallback
+- [x] Deploy each app to its subdomain
+- [x] App view (`src/AppView.tsx`): in the installed app, a full-screen iframe with a home bar (tap,
+      swipe up, or the phone's back gesture). In a browser the app opens in the same tab.
+      Sign-in pages that refuse to be framed (Discord, Microsoft) must open in the top window, then
+      return to `https://leisurelabs.org/?app=<id>`
+- [ ] NickTV in the app view: it is `"framed": false` in `apps.json` (opens in a browser view) because
+      its Discord sign-in runs in its own window. Fix in the NickTV overhaul, then drop the flag
 - [ ] Apps send `Content-Security-Policy: frame-ancestors https://leisurelabs.org` so they can be framed
 
 ## Phase 4 — Access levels and polish

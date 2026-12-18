@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import AppView from "./AppView";
 import type { AppEntry } from "./apps";
 import { displayName, signOut, type User } from "./auth";
+import { initialAppId, isInstalled } from "./launch";
 import { DOCK_SIZE, moveSlot, type SlotRef } from "./layout";
 import { useLayout } from "./useLayout";
 
@@ -73,6 +75,8 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
   const [editing, setEditing] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [openId, setOpenId] = useState(initialAppId);
+  const openedApp = openId ? byId.get(openId) : undefined;
   const cols = useColumns();
 
   // Refs read by window-level listeners (which must see the latest values).
@@ -143,6 +147,19 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
     };
   }, [setLayout]);
 
+  // The phone's back gesture/button closes the open app (and forward reopens it).
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => setOpenId((e.state as { app?: string } | null)?.app ?? null);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const closeApp = useCallback(() => {
+    // Not history.back(): that could step back inside the app instead.
+    window.history.replaceState(null, "");
+    setOpenId(null);
+  }, []);
+
   // Escape leaves edit mode.
   useEffect(() => {
     if (!editing) return;
@@ -186,8 +203,11 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
 
   const openApp = (app: AppEntry) => {
     if (editing || Date.now() < suppressClickUntil.current) return;
-    if (app.url) window.open(app.url, "_blank", "noopener");
-    else setToast(`${app.name} isn't connected yet`);
+    if (!app.url) return setToast(`${app.name} isn't connected yet`);
+    if (!isInstalled()) return window.location.assign(app.url);
+    if (app.framed === false) return void window.open(app.url, "_blank", "noopener");
+    window.history.pushState({ app: app.id }, "");
+    setOpenId(app.id);
   };
 
   // Keyboard moving in edit mode: arrow keys move the focused app one slot.
@@ -239,8 +259,10 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
   const ghostApp = drag ? byId.get(drag.appId) : undefined;
 
   return (
+    <>
     <main
       className={`home${editing ? " editing" : ""}`}
+      inert={!!openedApp}
       onPointerDown={onPointerDown}
       onClick={onBackgroundClick}
       onContextMenu={(e) => e.preventDefault()}
@@ -275,5 +297,7 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
         {toast}
       </div>
     </main>
+    {openedApp?.url && <AppView key={openedApp.id} app={openedApp} onClose={closeApp} />}
+    </>
   );
 }

@@ -8,6 +8,8 @@ export type AppEntry = {
   color: string;
   /** Where the app lives. Empty until the app is deployed (Phase 3). */
   url?: string;
+  /** False if the app can't run inside a frame; the installed app then opens it in a browser view. */
+  framed?: boolean;
 };
 
 /**

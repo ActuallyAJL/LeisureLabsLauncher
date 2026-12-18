@@ -4,7 +4,8 @@
     "name": "NickTV",
     "glyph": "📺",
     "color": "linear-gradient(135deg, #f43f5e, #9333ea)",
-    "url": "https://nicktv.leisurelabs.org"
+    "url": "https://nicktv.leisurelabs.org",
+    "framed": false
   },
   {
     "id": "anansi",
