@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@azure/data-tables": "^13.3.2",
-    "@azure/functions": "^4.17.1"
+    "@azure/functions": "^4.17.1",
+    "web-push": "^4.0.0"
   }
 }

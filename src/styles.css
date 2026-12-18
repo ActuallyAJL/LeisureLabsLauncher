@@ -127,7 +127,10 @@ body {
   text-align: left;
 }
 .account-item + .account-item { margin-top: 6px; }
+.account-item:disabled { opacity: 0.5; cursor: default; }
 .account-signout { color: #fca5a5; }
+.account-note { margin: 10px 2px; font-size: 13px; line-height: 1.4; opacity: 0.75; }
+.account-note + .account-item { margin-top: 0; }
 
 .done-button {
   padding: 6px 16px;
@@ -308,7 +311,10 @@ body {
   bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--icon) + 48px);
   transform: translate(-50%, 12px);
   padding: 10px 16px;
-  border-radius: 999px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  border-radius: 20px;
   background: rgb(20 20 30 / 0.85);
   color: white;
   font-size: 14px;

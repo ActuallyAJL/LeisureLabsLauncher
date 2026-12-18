@@ -22,6 +22,8 @@ export default defineConfig({
         theme_color: "#000000",
       },
       workbox: {
+        importScripts: ["push-sw.js"], // Push notifications (public/push-sw.js).
+        globIgnores: ["push-sw.js"], // Loaded by the line above, so not precached as well.
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
         navigateFallback: "/index.html",
         // SWA's built-in auth + API routes must always hit the network.

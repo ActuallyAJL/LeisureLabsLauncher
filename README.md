@@ -31,6 +31,21 @@ Code deploys from GitHub Actions ([`deploy.yml`](.github/workflows/deploy.yml)) 
 
 Infrastructure lives in [`infra/main.bicep`](infra/main.bicep) (resource-group scope).
 
+## Notifications
+
+Account menu → *Turn on notifications*, then *Send me a test* (it arrives after 5 seconds, so there
+is time to leave the app). On iPhone and iPad this only works in the app added to the Home Screen.
+
+- [`public/push-sw.js`](public/push-sw.js) shows notifications and sets the icon badge.
+- [`src/push.ts`](src/push.ts) turns them on and off for a device.
+- [`api/src/push.js`](api/src/push.js) stores devices and sends (`notifyUser`).
+
+Apps in a frame can't ask for notification permission, so the home page receives them for every app.
+
+The server's keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) and the `pushsubscriptions` table are
+created by `./scripts/deployAzure.ps1`. The keys are made once and live only in the Static Web App's
+settings; replacing them makes every device turn notifications on again.
+
 ## Install on a phone
 
 Open the site URL, then:

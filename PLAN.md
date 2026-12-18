@@ -101,6 +101,16 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
       its Discord sign-in runs in its own window. Fix in the NickTV overhaul, then drop the flag
 - [ ] Apps send `Content-Security-Policy: frame-ancestors https://leisurelabs.org` so they can be framed
 
+## Notifications
+
+The home page receives notifications for every app (a framed app can't ask for permission itself).
+
+- [x] Turn on/off per device, *Send me a test*, badge on the app icon (see README)
+- [ ] Deployed; checked on the owner's iPhone, including whether it makes a sound
+- [ ] Let the other apps' servers notify a user through the home page's API
+- [ ] Tapping a notification opens the app it came from (`/?app=<id>`)
+- [ ] Unread badges on the tiles; per-app on/off switches
+
 ## Phase 4 — Access levels and polish
 
 - [ ] Entra app roles (e.g. `Home.User`, `Home.Admin`); per-app `allowedRoles`

@@ -56,6 +56,13 @@ resource layouts 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05
   name: 'layouts'
 }
 
+// Devices that receive push notifications. One row per device:
+// PartitionKey = SWA user id, RowKey = hash of the device's push endpoint.
+resource pushSubscriptions 'Microsoft.Storage/storageAccounts/tableServices/tables@2023-05-01' = {
+  parent: tableService
+  name: 'pushsubscriptions'
+}
+
 // Apex records live in the shared zone (another resource group), hence a module.
 module dns 'modules/dns.bicep' = {
   name: 'homepage-dns-prod'

@@ -64,7 +64,9 @@ try {
   # Secrets go straight from az into the SWA settings: never printed or written to disk.
   #  - AZURE_CLIENT_ID / AZURE_CLIENT_SECRET: sign-in (referenced by staticwebapp.config.json).
   #    The secret is created once per app registration.
-  #  - LAYOUT_STORAGE: Table Storage connection for the /api/layout function.
+  #  - LAYOUT_STORAGE: Table Storage connection for the API (layouts, notification devices).
+  #  - VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY: identify this site to the push notification services.
+  #    Created once: replacing them makes every device turn notifications on again.
   function Set-SiteSettings {
     $out = az deployment group show --resource-group $rg --name $deployment `
       --query properties.outputs -o json | ConvertFrom-Json
@@ -82,6 +84,14 @@ try {
       $secret = az ad app credential reset --id $clientId --append --display-name $site `
         --years 2 --query password -o tsv --only-show-errors
       $settings += "AZURE_CLIENT_SECRET=$secret"
+    }
+    if (-not $current.VAPID_PUBLIC_KEY -or -not $current.VAPID_PRIVATE_KEY) {
+      Write-Host '==> Creating push notification keys (stored only in SWA app settings)' -ForegroundColor Cyan
+      $ec = [Security.Cryptography.ECDsa]::Create([Security.Cryptography.ECCurve+NamedCurves]::nistP256)
+      $key = $ec.ExportParameters($true)
+      $encode = { param([byte[]]$Bytes) [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
+      $settings += "VAPID_PUBLIC_KEY=$(& $encode (@([byte]4) + $key.Q.X + $key.Q.Y))"
+      $settings += "VAPID_PRIVATE_KEY=$(& $encode $key.D)"
     }
     if ($settings) {
       az staticwebapp appsettings set --name $site --resource-group $rg --setting-names @settings -o none

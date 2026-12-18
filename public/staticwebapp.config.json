@@ -35,6 +35,10 @@
     {
       "route": "/sw.js",
       "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/push-sw.js",
+      "headers": { "cache-control": "no-cache" }
     }
   ],
   "navigationFallback": {

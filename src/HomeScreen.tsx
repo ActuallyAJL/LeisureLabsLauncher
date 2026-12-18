@@ -4,6 +4,7 @@ import type { AppEntry } from "./apps";
 import { displayName, signOut, type User } from "./auth";
 import { initialAppId, isInstalled } from "./launch";
 import { DOCK_SIZE, moveSlot, type SlotRef } from "./layout";
+import { clearBadgeOnView, disablePush, enablePush, getPushState, sendTest, type PushState } from "./push";
 import { useLayout } from "./useLayout";
 
 const LONG_PRESS_MS = 450;
@@ -37,7 +38,67 @@ function slotAt(x: number, y: number): SlotRef | null {
 
 const sameRef = (a: SlotRef | null, b: SlotRef | null) => !!a && !!b && a.area === b.area && a.index === b.index;
 
-function AccountButton({ user, onEdit }: { user: User; onEdit: () => void }) {
+/** The notification entries of the account menu. */
+function NotificationItems({ notify }: { notify: (message: string) => void }) {
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void getPushState().then(setState);
+  }, []);
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      console.error(err);
+      notify("That didn't work. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enable = async () => {
+    const next = await enablePush();
+    setState(next);
+    if (next === "on") notify("Notifications are on");
+  };
+  const disable = async () => {
+    await disablePush();
+    setState("off");
+    notify("Notifications are off");
+  };
+  const test = async () => {
+    notify("Sending in 5 seconds. Leave the app to see it arrive.");
+    if (!(await sendTest())) notify("No devices to notify. Turn notifications off and on again.");
+  };
+
+  if (state === null || state === "unsupported") return null;
+  if (state === "blocked" || state === "needs-install") {
+    return (
+      <p className="account-note">
+        {state === "blocked"
+          ? "Notifications are blocked. Allow them for Leisure Labs in your device or browser settings."
+          : "To get notifications, add Leisure Labs to your Home Screen and open it from there."}
+      </p>
+    );
+  }
+  return (
+    <>
+      <button className="account-item" role="menuitem" disabled={busy} onClick={() => run(state === "on" ? disable : enable)}>
+        Turn {state === "on" ? "off" : "on"} notifications
+      </button>
+      {state === "on" && (
+        <button className="account-item" role="menuitem" disabled={busy} onClick={() => run(test)}>
+          Send me a test
+        </button>
+      )}
+    </>
+  );
+}
+
+function AccountButton({ user, onEdit, notify }: { user: User; onEdit: () => void; notify: (message: string) => void }) {
   const [open, setOpen] = useState(false);
   const name = displayName(user);
 
@@ -59,7 +120,16 @@ function AccountButton({ user, onEdit }: { user: User; onEdit: () => void }) {
           >
             Edit home screen
           </button>
-          <button className="account-item account-signout" role="menuitem" onClick={signOut}>
+          <NotificationItems notify={notify} />
+          <button
+            className="account-item account-signout"
+            role="menuitem"
+            onClick={async () => {
+              // So this device doesn't keep getting the previous person's notifications.
+              await disablePush().catch(() => {});
+              signOut();
+            }}
+          >
             Sign out
           </button>
         </div>
@@ -96,7 +166,7 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2000);
+    const t = setTimeout(() => setToast(null), 4000);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -146,6 +216,8 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
       clearTimeout(press.current?.timer);
     };
   }, [setLayout]);
+
+  useEffect(clearBadgeOnView, []);
 
   // The phone's back gesture/button closes the open app (and forward reopens it).
   useEffect(() => {
@@ -273,7 +345,7 @@ export default function HomeScreen({ user, apps }: { user: User; apps: AppEntry[
             Done
           </button>
         ) : (
-          <AccountButton user={user} onEdit={() => setEditing(true)} />
+          <AccountButton user={user} onEdit={() => setEditing(true)} notify={setToast} />
         )}
       </header>
 
