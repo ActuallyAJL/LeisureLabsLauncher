@@ -87,8 +87,11 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
 
 ## Phase 3 — Real apps and launching
 
-- [x] `apps.json` registry (protected, `public/data/apps.json`): **nickTv**, **Remote Watch**,
-      **Anansi** → `https://<app>.leisurelabs.org` (placeholder icons; tapping opens a new tab)
+- [x] `apps.json` registry (protected, `public/data/apps.json`): **NickTV**, **Anansi**,
+      **Notes**, **Suggestions**, **Web of Trust**, **Messenger** → `https://<app>.leisurelabs.org`
+      (placeholder icons; tapping opens a new tab)
+- [x] Repo, "Coming soon" page and Bicep for each app (Static Web Apps, Free plan); listed in the
+      `leisureLabsDeployment` README
 - [ ] Deploy each app to its subdomain (only `nicktv` has a DNS record today)
 - [ ] App view: full-screen iframe + home button / swipe; new-window fallback
 - [ ] Apps send `Content-Security-Policy: frame-ancestors https://leisurelabs.org` so they can be framed
@@ -106,7 +109,4 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
 
 - **Domain auto-renew is OFF** for `leisurelabs.org` (expires 2027-06-10). Turn it on
   in the portal (App Service Domain → Renewal) or set a reminder.
-- **F1 subdomains:** App Service Free (F1) can't bind custom domains. Dummy apps on
-  `*.leisurelabs.org` need either Basic B1 (~$13/mo, too close to budget) or hosting
-  as Static Web Apps (Free allows custom domains). Decide in Phase 3.
 - **Who besides you** will be in the tenant, and should they see every app?

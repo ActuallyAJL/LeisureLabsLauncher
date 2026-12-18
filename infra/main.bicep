@@ -18,8 +18,10 @@ param dnsZoneResourceGroup string = 'rg-shared-prod'
 @description('SWA validation token for the apex domain (deployAzure.ps1 supplies it). Empty = leave the TXT record alone.')
 param apexValidationToken string = ''
 
-@description('GitHub repo whose main branch may deploy code (OIDC, see ciIdentity).')
-param githubRepo string = 'ActuallyAJL/Leisure_Labs_HomePage'
+// Includes the immutable owner and repo IDs that GitHub puts in this repo's tokens. To check it:
+//   gh api repos/ActuallyAJL/LeisureLabsLauncher/actions/oidc/customization/sub
+@description('GitHub repo whose main branch may deploy code, as its OIDC tokens name it (see ciIdentity).')
+param githubRepo string = 'ActuallyAJL@68655257/LeisureLabsLauncher@1191223209'
 
 resource site 'Microsoft.Web/staticSites@2024-04-01' = {
   name: 'stapp-homepage-prod'

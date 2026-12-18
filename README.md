@@ -18,7 +18,7 @@ Live: https://leisurelabs.org
 
 Needs the Azure CLI, signed in to the `Leisure_Labs` subscription. The resource group
 `rg-homepage-prod` must already exist — the subscription-wide deployment in the
-`leisure_labs_deployment` repo creates it and also calls this app's Bicep.
+`leisureLabsDeployment` repo creates it and also calls this app's Bicep.
 
 Code deploys from GitHub Actions ([`deploy.yml`](.github/workflows/deploy.yml)) on every push to
 `main`: tests, build, upload. It signs in to Azure with OIDC as the managed identity

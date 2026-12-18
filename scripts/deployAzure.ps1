@@ -18,7 +18,7 @@ param(
   [switch]$Code,
   [string]$Subscription = 'Leisure_Labs',
   [string]$Domain = 'leisurelabs.org',
-  [string]$Repo = 'ActuallyAJL/Leisure_Labs_HomePage',
+  [string]$Repo = 'ActuallyAJL/LeisureLabsLauncher',
   [string]$GitHubUser = 'ActuallyAJL'
 )
 
