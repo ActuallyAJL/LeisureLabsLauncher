@@ -106,10 +106,23 @@ order** (else goes at the end); dropping on a blank moves, dropping on an app sw
 The home page receives notifications for every app (a framed app can't ask for permission itself).
 
 - [x] Turn on/off per device, *Send me a test*, badge on the app icon (see README)
-- [ ] Deployed; checked on the owner's iPhone, including whether it makes a sound
-- [ ] Let the other apps' servers notify a user through the home page's API
-- [ ] Tapping a notification opens the app it came from (`/?app=<id>`)
-- [ ] Unread badges on the tiles; per-app on/off switches
+- [x] Deployed; works with the app closed on the owner's iPhone (sound and icon badge included) and
+      on Windows/Chrome
+
+Next, in this order. Start when an app (probably Messenger) has something to send:
+
+1. [ ] **Other apps can send.** Their servers notify a user through the home page's API
+       (`notifyUser` in `api/src/push.js`). Decide how it recognises our own apps, so nobody else can
+       send, and how an app names the user to notify.
+2. [ ] **Tapping opens the right app.** The message carries the app's id and `public/push-sw.js` opens
+       `/?app=<id>`. That link works only in the installed app today; a browser needs handling too, and
+       so does a home page that is already open.
+3. [ ] **Unread badges on the tiles**, with the app icon showing the total. Needs unread counts kept on
+       the server (the test always sends 1).
+4. [ ] **Mute switch per app**, inside Leisure Labs: the phone sees a single app, so its own settings
+       can't mute just one of ours.
+
+Not possible from a web app: custom notification sounds, or ringing like a phone call.
 
 ## Phase 4 — Access levels and polish
 
